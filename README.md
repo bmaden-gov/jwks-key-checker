@@ -4,16 +4,14 @@ Verify whether an RSA private key in PEM format corresponds to a specific RSA JS
 
 ## How It Works
 
-1. Locates the JWK entry matching `--kid` (defaults to `"test-key"`) inside `jwks["keys"]` and confirms `"kty": "RSA"`.
-2. Base64url-decodes the JWK's public modulus (`n`) and public exponent (`e`) into unsigned integers.
-3. Loads the PEM private key using `cryptography` and extracts its public modulus and exponent.
-4. Compares `n` and `e` from both sources, then performs a SHA-256 `PKCS1v15` sign-and-verify check to confirm cryptographic consistency.
+1. Locates the JWK entry matching `--kid` (defaults to `"test-key"`) inside the JWKS.
+2. Loads the PEM private key.
+3. Performs sign-and-verify to confirm the JWK is derived from the private key.
 
 ## Requirements
 
 * A fairly recent version of Python
 * [`uv`](https://docs.astral.sh/uv/)
-* `cryptography` (install with `uv sync`)
 
 ## Usage
 
@@ -28,15 +26,21 @@ uv run \
      
 ```
 
-### Exit Codes
+## Output
 
-| Exit Code | Meaning |
-| :--- | :--- |
-| `0` | Private key matches the target RSA JWK (`Matches: True`). |
-| `1` | Private key does not match the target RSA JWK (`Matches: False`). |
-| Non-zero (error) | Missing file, invalid JSON/PEM, missing `kid`, non-RSA key type, or missing `n`/`e` fields. |
+For a successful verification, meaning this is the correct private key for the JWK:
+
+```
+Matches: True
+```
+
+If they do not match, the final line of the output will be:
+
+```
+Matches: False
+```
 
 ## Notes
 
-* **Password-protected PEM keys:** Update `load_pem_private_key(..., password=...)` if your private key file is encrypted.
-* **Key types:** This check targets RSA keys (`"kty": "RSA"`). Elliptic curve (`"EC"`) or octet key pair (`"OKP"`) JWKs use different parameters and are rejected.
+* **Password-protected PEM keys:** If your private key is encrypted, either decrypt it before running or update the script to pass your password to `load_pem_private_key(..., password=...)`.
+* **Key types:** This only works with RSA keys (`"kty": "RSA"`).  Other key types are not supported.
