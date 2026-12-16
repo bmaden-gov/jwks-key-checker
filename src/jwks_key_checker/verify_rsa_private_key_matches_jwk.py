@@ -23,11 +23,37 @@ def find_jwk_by_kid(jwks: dict, kid: str) -> dict:
     raise ValueError(f"Key with kid={kid!r} not found in JWKS.")
 
 
+def select_jwk(jwks: dict, kid: str | None = None) -> dict:
+    """Return the JWK to check.
+
+    If kid is given, it must match a key. If kid is omitted, the JWKS must
+    contain exactly one key, which is selected automatically.
+    """
+    keys = jwks.get("keys", [])
+    if not keys:
+        raise ValueError("JWKS contains no keys.")
+
+    if kid is not None:
+        return find_jwk_by_kid(jwks, kid)
+
+    if len(keys) > 1:
+        available = ", ".join(repr(key.get("kid")) for key in keys)
+        raise ValueError(
+            f"JWKS contains {len(keys)} keys; specify which one to check with "
+            f"--kid. Available kids: {available}."
+        )
+
+    return keys[0]
+
+
 def private_key_matches_jwks(
-    jwks_data: dict, private_key_pem: bytes, kid: str = "test-key"
+    jwks_data: dict, private_key_pem: bytes, kid: str | None = None
 ) -> bool:
-    """Return True if private_key_pem corresponds to the RSA JWK with the given kid."""
-    jwk = find_jwk_by_kid(jwks_data, kid)
+    """Return True if private_key_pem corresponds to the selected RSA JWK.
+
+    If kid is omitted, the JWKS must contain exactly one key.
+    """
+    jwk = select_jwk(jwks_data, kid)
 
     if jwk.get("kty") != "RSA":
         raise ValueError(f"Expected RSA JWK (kty='RSA'), got kty={jwk.get('kty')!r}.")
@@ -68,8 +94,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--kid",
-        default="test-key",
-        help="Key ID to look up in the JWKS (default: 'test-key')",
+        default=None,
+        help="Key ID to look up in the JWKS (optional if the JWKS contains exactly one key)",
     )
     return parser.parse_args()
 

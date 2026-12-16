@@ -4,7 +4,10 @@ Verify whether an RSA private key in PEM format corresponds to a specific RSA JS
 
 ## How It Works
 
-1. Locates the JWK entry matching `--kid` (defaults to `"test-key"`) inside the JWKS.
+1. Selects the JWK to check inside the JWKS:
+   * If `--kid` is given, uses the JWK with that key ID (an error if none matches).
+   * If `--kid` is omitted and the JWKS contains exactly one key, uses that key.
+   * If `--kid` is omitted and the JWKS contains several keys, exits with an error asking for `--kid`.
 2. Loads the PEM private key.
 3. Performs sign-and-verify to confirm the JWK is derived from the private key.
 
@@ -24,6 +27,14 @@ uv run \
     path/to/jwks.json \
     path/to/private_key.pem
      
+```
+
+`--kid` can be left out when the JWKS contains only one key.
+
+## Tests
+
+```bash
+uv run python -m unittest discover -s tests
 ```
 
 ## Output
